@@ -13,7 +13,8 @@ import "core:os"
 import "core:log"
 import "core:mem"
 import "core:path/filepath"
-
+import "../launchOpts"
+import "core:flags"
 
 
 when ODIN_OS == .Windows {
@@ -43,7 +44,7 @@ copy_dll :: proc(to: string) -> bool {
 Game_API :: struct {
 	lib: dynlib.Library,
 	init_window: proc(),
-	init: proc(),
+	init: proc(launchOpts.LaunchOptions),
 	update: proc(),
 	should_run: proc() -> bool,
 	shutdown: proc(),
@@ -138,97 +139,108 @@ main :: proc() {
 	}
 
 	game_api_version += 1
-	game_api.init_window()
-	game_api.init()
 
-	old_game_apis := make([dynamic]Game_API, default_allocator)
+	opts := launchOpts.LaunchOptions{
+		mode = .game,
+	} // Set a default value
 
-	for game_api.should_run() {
-		game_api.update()
-		force_reload := game_api.force_reload()
-		force_restart := game_api.force_restart()
-		reload := force_reload || force_restart
-		game_dll_mod, game_dll_mod_err := os.last_write_time_by_name(GAME_DLL_PATH)
+	flags.parse_or_exit(&opts, os.args,.Unix)
+	log.debug(opts)
 
-		if game_dll_mod_err == os.ERROR_NONE && game_api.modification_time != game_dll_mod {
-			reload = true
-		}
 
-		if reload {
-			new_game_api, new_game_api_ok := load_game_api(game_api_version)
+	for i:=0;i<opts.instance_count;i+=1 {
+		game_api.init_window()
+		game_api.init(opts)
 
-			if new_game_api_ok {
-				force_restart = force_restart || game_api.memory_size() != new_game_api.memory_size()
+		old_game_apis := make([dynamic]Game_API, default_allocator)
 
-				if !force_restart {
-					// This does the normal hot reload
+		for game_api.should_run() {
+			game_api.update()
+			force_reload := game_api.force_reload()
+			force_restart := game_api.force_restart()
+			reload := force_reload || force_restart
+			game_dll_mod, game_dll_mod_err := os.last_write_time_by_name(GAME_DLL_PATH)
 
-					// Note that we don't unload the old game APIs because that
-					// would unload the DLL. The DLL can contain stored info
-					// such as string literals. The old DLLs are only unloaded
-					// on a full reset or on shutdown.
-					append(&old_game_apis, game_api)
-					game_memory := game_api.memory()
-					game_api = new_game_api
-					game_api.hot_reloaded(game_memory)
-				} else {
-					// This does a full reset. That's basically like opening and
-					// closing the game, without having to restart the executable.
-					//
-					// You end up in here if the game requests a full reset OR
-					// if the size of the game memory has changed. That would
-					// probably lead to a crash anyways.
+			if game_dll_mod_err == os.ERROR_NONE && game_api.modification_time != game_dll_mod {
+				reload = true
+			}
 
-					game_api.shutdown()
-					reset_tracking_allocator(&tracking_allocator)
+			if reload {
+				new_game_api, new_game_api_ok := load_game_api(game_api_version)
 
-					for &g in old_game_apis {
-						unload_game_api(&g)
+				if new_game_api_ok {
+					force_restart = force_restart || game_api.memory_size() != new_game_api.memory_size()
+
+					if !force_restart {
+						// This does the normal hot reload
+
+						// Note that we don't unload the old game APIs because that
+						// would unload the DLL. The DLL can contain stored info
+						// such as string literals. The old DLLs are only unloaded
+						// on a full reset or on shutdown.
+						append(&old_game_apis, game_api)
+						game_memory := game_api.memory()
+						game_api = new_game_api
+						game_api.hot_reloaded(game_memory)
+					} else {
+						// This does a full reset. That's basically like opening and
+						// closing the game, without having to restart the executable.
+						//
+						// You end up in here if the game requests a full reset OR
+						// if the size of the game memory has changed. That would
+						// probably lead to a crash anyways.
+
+						game_api.shutdown()
+						reset_tracking_allocator(&tracking_allocator)
+
+						for &g in old_game_apis {
+							unload_game_api(&g)
+						}
+
+						clear(&old_game_apis)
+						unload_game_api(&game_api)
+						game_api = new_game_api
+						game_api.init(opts)
 					}
 
-					clear(&old_game_apis)
-					unload_game_api(&game_api)
-					game_api = new_game_api
-					game_api.init()
+					game_api_version += 1
+				}
+			}
+
+			if len(tracking_allocator.bad_free_array) > 0 {
+				for b in tracking_allocator.bad_free_array {
+					log.errorf("Bad free at: %v", b.location)
 				}
 
-				game_api_version += 1
+				// This prevents the game from closing without you seeing the bad
+				// frees. This is mostly needed because I use Sublime Text and my game's
+				// console isn't hooked up into Sublime's console properly.
+				libc.getchar()
+				panic("Bad free detected")
 			}
 		}
 
-		if len(tracking_allocator.bad_free_array) > 0 {
-			for b in tracking_allocator.bad_free_array {
-				log.errorf("Bad free at: %v", b.location)
-			}
 
-			// This prevents the game from closing without you seeing the bad
-			// frees. This is mostly needed because I use Sublime Text and my game's
+
+		free_all(context.temp_allocator)
+		game_api.shutdown()
+		if reset_tracking_allocator(&tracking_allocator) {
+			// This prevents the game from closing without you seeing the memory
+			// leaks. This is mostly needed because I use Sublime Text and my game's
 			// console isn't hooked up into Sublime's console properly.
 			libc.getchar()
-			panic("Bad free detected")
 		}
+
+		for &g in old_game_apis {
+			unload_game_api(&g)
+		}
+
+		delete(old_game_apis)
+
+		game_api.shutdown_window()
+		unload_game_api(&game_api)
+		mem.tracking_allocator_destroy(&tracking_allocator)
 	}
-
-
-
-	free_all(context.temp_allocator)
-	game_api.shutdown()
-	if reset_tracking_allocator(&tracking_allocator) {
-		// This prevents the game from closing without you seeing the memory
-		// leaks. This is mostly needed because I use Sublime Text and my game's
-		// console isn't hooked up into Sublime's console properly.
-		libc.getchar()
-	}
-
-	for &g in old_game_apis {
-		unload_game_api(&g)
-	}
-
-	delete(old_game_apis)
-
-	game_api.shutdown_window()
-	unload_game_api(&game_api)
-	mem.tracking_allocator_destroy(&tracking_allocator)
 }
 
 // Make game use good GPU on laptops.
