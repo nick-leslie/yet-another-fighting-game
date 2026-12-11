@@ -41,9 +41,9 @@ ButtonPress :: struct {
 }
 
 Input :: struct {
-    dir:Direction,
+    dir:Direction, // tidi can this be a bit feild
     //todo add a negitive edge support
-    attack:[5]Maybe(ButtonPress),
+    attack:[5]Maybe(ButtonPress), // TODO should be a but feild
 }
 
 InputWithFrame :: struct {

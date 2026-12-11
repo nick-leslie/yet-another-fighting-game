@@ -216,6 +216,7 @@ push_to_input_buffer :: proc(mannager:^InputMannager,frame:int,p1_side:bool) -> 
         input := poll_charecter_input(mannager.controls,p1_side)
 
         if mannager.remote == false && mannager.network_mannager_ptr.should_run == true {
+        	//TODO send the inpus you acked last frame
             size,err := netcode.send_message(
                 &mannager.network_mannager_ptr.udp,
                 NetworkMessage {
@@ -224,6 +225,7 @@ push_to_input_buffer :: proc(mannager:^InputMannager,frame:int,p1_side:bool) -> 
                     message_type=SendInput{
                         input=input,
                     },
+                    acced_packets_last_frame=mannager.network_mannager_ptr.udp.last_acked,
                 },frame+mannager.delay)
 
             if err != nil {

@@ -21,9 +21,7 @@ case $(uname) in
     ;;
 *)
     DLL_EXT=".so"
-    EXTRA_LINKER_FLAGS="'-Wl,-rpath=\$ORIGIN/linux'"
-
-    # Copy the linux libraries into the project automatically.
+    EXTRA_LINKER_FLAGS="-Wl,-rpath=\$ORIGIN/linux"    # Copy the linux libraries into the project automatically.
     if [ ! -d "$OUT_DIR/linux" ]; then
         mkdir -p $OUT_DIR/linux
         cp -r $ROOT/vendor/raylib/linux/libraylib*.so* $OUT_DIR/linux

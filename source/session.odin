@@ -11,17 +11,21 @@ import "core:encoding/cbor"
 import "./netcode"
 NetworkMessage :: struct {
     packet_version:u8,
+    acced_packets_last_frame:bit_set[0..<netcode.ACK_WINDOW; u32], // TODO this could be acced last frame or across have to figure this out
     frame:int,
     message_type:MessageType,
     // game_check_sum:u32, // todo check me
 }
 
+
+//IDEAS FOR ROLLBACK 2
+// each frame includes a list of pacs that they have acked
+// that way we dont need to send a seprate ack packeta
 MessageType :: union #no_nil {
     RequestGameStart,
     AcceptGameStart,
     SetStartTime,
     SendInput,
-    AckPacket,
     EndSession,
 }
 RequestGameStart :: struct {
@@ -174,15 +178,6 @@ recv_network_loop :: proc(mannager:^SessionMannager) {
             log.debug(input)
             // log.debug("remote read index",mannager.remote_input_queue.read_index,"write index",mannager.remote_input_queue.inner.index)
             utils.push(&mannager.remote_input_queue.inner,input)
-            //sent acc
-            netcode.send_message(&mannager.udp,NetworkMessage {
-           		packet_version =0,
-           		frame=msg.frame,
-            	message_type=AckPacket{},
-            },msg.frame)
-		case AckPacket:
-		    // if
-			netcode.ack_msg(&mannager.udp,msg.frame)
 			//conform input
 		case EndSession:
 		    log.debug("end session")
@@ -190,6 +185,15 @@ recv_network_loop :: proc(mannager:^SessionMannager) {
 	    if err != nil {
 	   		continue // love the continue here
 	    }
+        //TODO read the acked packets
+        //should I ack here
+        for i:=0;i<netcode.ACK_WINDOW;i+=1 {
+        	if i in msg.acced_packets_last_frame {
+         		netcode.ack_msg_at_slot(&mannager.udp,i) // todo figure out were it is in the window
+         	}
+        }
+
+
 		free_all(context.temp_allocator)
     }
 }

@@ -22,6 +22,7 @@ ReliableUdpMannager :: struct($T:typeid) {
     send_endpoint:             net.Endpoint,
     max_before_resend:         int,
     socket:                    net.UDP_Socket,
+    last_acked: bit_set[0..<ACK_WINDOW;u32],
     sent_packets:              utils.FrameTrackedBuffer(ACK_WINDOW,AckWrapper(T)),
     serlize_packet:            proc(T) -> []byte,
     deserlize_packet:          proc([]byte) -> (T,bool), // I dont love this
@@ -85,12 +86,13 @@ send_message :: proc(mannager:^ReliableUdpMannager($T), packet:T,tick:int) -> (i
     if net_err != net.UDP_Send_Error.None {
         return bytes,net_err
     }
-    old_packet:=utils.insert_at_frame(&mannager.sent_packets,AckWrapper(T) {
+    utils.insert_at_frame(&mannager.sent_packets,AckWrapper(T) {
         packet=packet,
         tick=tick,
         acked=false,
     },tick)
-    assert((old_packet.acked==true || old_packet.tick==tick),"we failed to ack a packet before removing it this is bad")
+    mannager.last_acked = {}
+    // assert((old_packet.acked==false && old_packet.tick==tick),"we failed to ack a packet before removing it this is bad")
     return bytes,net_err
 }
 
@@ -114,6 +116,12 @@ recv_packet :: proc(mannager:ReliableUdpMannager($T),packet_write:^T) -> (int,ne
 ack_msg :: proc(mannager:^ReliableUdpMannager($T),tick:int) {
     packet := utils.get_at_frame_prt(&mannager.sent_packets,tick)
     packet.acked = true
+}
+
+ack_msg_at_slot :: proc(mannager:^ReliableUdpMannager($T),slot:int) {
+	mannager.sent_packets.buffer[slot].acked = true
+	mannager.last_acked += {slot}
+	//todo is this right
 }
 
 resend_messages :: proc(mannager:^ReliableUdpMannager($T),tick:int) -> (int) {
