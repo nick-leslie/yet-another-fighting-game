@@ -14,38 +14,51 @@ number_notation_to_pattern :: proc(
     allocator:runtime.Allocator,
 ) -> gk.Pattern {
     inputs := make_dynamic_array([dynamic]gk.Input,allocator)
+    press_type := gk.ButtonPressType.Tapped
     for i := len(notation)-1; i >= 0; i-=1 {
         // r is of type `rune`
         char := notation[i]
 	    dir:gk.Direction
 		button:Maybe(gk.ButtonPress)
 		//todo allow for diffent button tupes
+		
         switch char {
+        // case '[': 
+        case ']':
+            if notation[i+2] == '[' {
+                //TODO figure out a better way to do this
+                press_type = gk.ButtonPressType.Released
+            }
         case 'l':
             button = gk.ButtonPress {
                 button=gk.Button.Light,
-                PressType=gk.ButtonPressType.Tapped,
+                PressType=press_type,
             }
+            press_type = gk.ButtonPressType.Tapped // todo this sucks 
         case 'm':
             button = gk.ButtonPress {
                 button=gk.Button.Medium,
-                PressType=gk.ButtonPressType.Tapped,
+                PressType=press_type,
             }
+            press_type = gk.ButtonPressType.Tapped // todo this sucks 
         case 'h':
             button = gk.ButtonPress {
                 button=gk.Button.Heavy,
-                PressType=gk.ButtonPressType.Tapped,
+                PressType=press_type,
             }
+            press_type = gk.ButtonPressType.Tapped  // todo this sucks 
         case 'd':
             button = gk.ButtonPress {
                 button=gk.Button.Dash,
-                PressType=gk.ButtonPressType.Tapped,
+                PressType=press_type,
             }
-        case 'u':
+            press_type = gk.ButtonPressType.Tapped  // todo this sucks 
+        case 'g':
             button = gk.ButtonPress {
-                button=gk.Button.Unique,
-                PressType=gk.ButtonPressType.Tapped,
+                button=gk.Button.Gun,
+                PressType=press_type,
             }
+            press_type = gk.ButtonPressType.Tapped // todo this sucks 
         case:
             button=nil
         }

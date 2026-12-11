@@ -18,6 +18,7 @@ Charecter :: struct {
 	in_debit:bool,
 	charecter_spesific_data: union {
 		Cyberpunk,
+		Pocket,
 	},
 }
 

@@ -226,8 +226,8 @@ input_ui:: proc(input:gk.Input) {
     		char_arr[2] = 'H'
     	case .Dash:
     		char_arr[2] = 'D'
-    	case .Unique:
-    		char_arr[2] = 'U'
+    	case .Gun:
+    		char_arr[2] = 'G'
      }
 	}
 	str := utf8.runes_to_string(char_arr[:],context.temp_allocator)
