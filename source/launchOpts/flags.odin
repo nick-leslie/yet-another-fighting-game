@@ -9,9 +9,16 @@ modes :: enum {
 }
 
 LaunchOptions :: struct {
-	instance_count: int `args:"name=instances" usage:"used to set how many instances we want"`,
-	mode:modes `usage:"used to set how many instances we want"`,
-	player:int `args:"" usage:"set player number if instances this wont do anything"`,
+	window:[dynamic]string,
+}
+
+WindowOptions :: struct {
+	mode:modes,
+	player:int `player number`,
 	//todo set log level here
-	profile:bool`usage:"do you need profiling code"`,
+	profile:bool`should profile`,
+}
+
+parse_window_string :: proc(window_string:WindowOptions) {
+
 }
