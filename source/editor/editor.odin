@@ -65,7 +65,12 @@ g_context:runtime.Context
 main :: proc() {
    	context.logger = log.create_console_logger()
     g_context = context
-    make_editor_window()
+    run_editor()
+    // todo setup a close
+}
+
+run_editor :: proc() {
+ 	make_editor_window()
     defer rl.CloseWindow()
 
 
@@ -80,7 +85,6 @@ main :: proc() {
     }
 
     clean_up_editor(editor)
-    // todo setup a close
 }
 
 editor_camera :: proc() ->rl.Camera3D {
@@ -158,7 +162,7 @@ draw_editor :: proc(editor_state: ^EditorState) {
     if len(editor_state.charecter.states[state_index].moveboxs) > 0 {
         for &hurt_box_index in frame.hurtbox_list {
             draw_hurt_box_clay(char_body.position, &editor_state.charecter.states[state_index].moveboxs[hurt_box_index], cam)
-        }  
+        }
     }
     commands := clay.EndLayout()
     render.clay_raylib_render(&commands)

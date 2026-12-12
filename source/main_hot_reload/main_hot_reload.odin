@@ -13,7 +13,7 @@ import "core:os"
 import "core:log"
 import "core:mem"
 import "core:path/filepath"
-import "../launchOpts"
+@(require) import "../launchOpts"
 import "core:flags"
 
 
@@ -116,9 +116,14 @@ main :: proc() {
 	mem.tracking_allocator_init(&tracking_allocator, default_allocator)
 	context.allocator = mem.tracking_allocator(&tracking_allocator)
 
+	opts := launchOpts.LaunchOptions{} // Set a default value
 
+	flags.parse_or_exit(&opts, os.args,.Unix)
 
-	reset_tracking_allocator :: proc(a: ^mem.Tracking_Allocator) -> bool {
+	run_game(default_allocator,&tracking_allocator)
+}
+
+reset_tracking_allocator :: proc(a: ^mem.Tracking_Allocator) -> bool {
 		err := false
 
 		for _, value in a.allocation_map {
@@ -130,21 +135,19 @@ main :: proc() {
 		return err
 	}
 
+
+run_game :: proc(default_allocator:mem.Allocator,tracking_allocator: ^mem.Tracking_Allocator) {
 	game_api_version := 0
 	game_api, game_api_ok := load_game_api(game_api_version)
 
 	if !game_api_ok {
-		fmt.println("Failed to load Game API")
+		log.debug("Failed to load Game API")
 		return
 	}
 
 	game_api_version += 1
 
-	opts := LaunchOptions{
-		mode = .game
-	} // Set a default value
 
-	flags.parse_or_exit(&opts, os.args,.Unix)
 	game_api.init_window()
 	game_api.init()
 
@@ -187,7 +190,7 @@ main :: proc() {
 					// probably lead to a crash anyways.
 
 					game_api.shutdown()
-					reset_tracking_allocator(&tracking_allocator)
+					reset_tracking_allocator(tracking_allocator)
 
 					for &g in old_game_apis {
 						unload_game_api(&g)
@@ -220,7 +223,7 @@ main :: proc() {
 
 	free_all(context.temp_allocator)
 	game_api.shutdown()
-	if reset_tracking_allocator(&tracking_allocator) {
+	if reset_tracking_allocator(tracking_allocator) {
 		// This prevents the game from closing without you seeing the memory
 		// leaks. This is mostly needed because I use Sublime Text and my game's
 		// console isn't hooked up into Sublime's console properly.
@@ -235,7 +238,7 @@ main :: proc() {
 
 	game_api.shutdown_window()
 	unload_game_api(&game_api)
-	mem.tracking_allocator_destroy(&tracking_allocator)
+	mem.tracking_allocator_destroy(tracking_allocator)
 }
 
 // Make game use good GPU on laptops.

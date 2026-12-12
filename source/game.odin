@@ -43,7 +43,7 @@ import "core:time"
 import char "./characters"
 import "./netcode"
 import render "rendering"
-import "./launchOpts"
+@(require) import "./launchOpts"
 @(require) import "core:sync"
 @(require) import "core:prof/spall"
 
@@ -305,7 +305,7 @@ when USE_PROFILING {
 }
 
 @(export)
-game_init :: proc(opts:launchOpts.LaunchOptions) {
+game_init :: proc() {
    	when USE_PROFILING {
        	spall_ctx = spall.context_create("profile.spall")  // Creates the .spall file
         buffer_backing = make([]u8, spall.BUFFER_DEFAULT_SIZE)

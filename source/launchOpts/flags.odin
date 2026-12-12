@@ -9,7 +9,7 @@ modes :: enum {
 }
 
 LaunchOptions :: struct {
-	window:[dynamic]string,
+	windows:[dynamic]string `args:"name=window" usage:"used to spawn and configure windows"`,
 }
 
 WindowOptions :: struct {

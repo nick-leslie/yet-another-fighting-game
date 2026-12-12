@@ -16,3 +16,4 @@ assets/test
 *.png
 debug_build
 editor_bin
+editor
