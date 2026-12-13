@@ -43,8 +43,8 @@ copy_dll :: proc(to: string) -> bool {
 
 Game_API :: struct {
 	lib: dynlib.Library,
-	init_window: proc(),
-	init: proc(),
+	init_window: proc(opts:launchOpts.WindowOptions),
+	init: proc(opts:launchOpts.WindowOptions),
 	update: proc(),
 	should_run: proc() -> bool,
 	shutdown: proc(),
@@ -122,7 +122,6 @@ main :: proc() {
 	log.debug(opts)
 	if len(opts.windows) == 0 {
 		log.debug("launching default game version")
-		assert(false)
 		window_opts:= launchOpts.WindowOptions{
 			mode=.game,
 			player=1,
@@ -184,8 +183,8 @@ run_game :: proc(windows_opt:launchOpts.WindowOptions,default_allocator:mem.Allo
 	game_api_version += 1
 
 
-	game_api.init_window()
-	game_api.init()
+	game_api.init_window(windows_opt)
+	game_api.init(windows_opt)
 
 	old_game_apis := make([dynamic]Game_API, default_allocator)
 
@@ -235,7 +234,7 @@ run_game :: proc(windows_opt:launchOpts.WindowOptions,default_allocator:mem.Allo
 					clear(&old_game_apis)
 					unload_game_api(&game_api)
 					game_api = new_game_api
-					game_api.init()
+					game_api.init(windows_opt)
 				}
 
 				game_api_version += 1

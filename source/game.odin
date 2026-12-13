@@ -280,11 +280,11 @@ game_update :: proc() {
 }
 
 @(export)
-game_init_window :: proc() {
+game_init_window :: proc(opts:launchOpts.WindowOptions) {
 	rl.SetConfigFlags({.WINDOW_RESIZABLE, .VSYNC_HINT})
 	rl.InitWindow(1920, 1080, "Odin + Raylib + Hot Reload template!")
 	// rl.ToggleFullscreen()
-	// rl.SetWwaindowPosition(200, 200)
+	rl.SetWindowPosition(i32(opts.player-1)*1920,0)
 	rl.SetTargetFPS(60)
 	rl.SetExitKey(nil)
 }
@@ -305,7 +305,7 @@ when USE_PROFILING {
 }
 
 @(export)
-game_init :: proc() {
+game_init :: proc(opts:launchOpts.WindowOptions) {
    	when USE_PROFILING {
        	spall_ctx = spall.context_create("profile.spall")  // Creates the .spall file
         buffer_backing = make([]u8, spall.BUFFER_DEFAULT_SIZE)
