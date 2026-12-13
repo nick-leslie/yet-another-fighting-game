@@ -13,7 +13,7 @@ import "core:os"
 import "core:log"
 import "core:mem"
 import "core:path/filepath"
-@(require) import "../launchOpts"
+import "../launchOpts"
 import "core:flags"
 
 
@@ -118,9 +118,45 @@ main :: proc() {
 
 	opts := launchOpts.LaunchOptions{} // Set a default value
 
-	flags.parse_or_exit(&opts, os.args,.Unix)
-
-	run_game(default_allocator,&tracking_allocator)
+	flags.parse_or_exit(&opts, os.args,.Unix,context.temp_allocator)
+	log.debug(opts)
+	if len(opts.windows) == 0 {
+		log.debug("launching default game version")
+		assert(false)
+		window_opts:= launchOpts.WindowOptions{
+			mode=.game,
+			player=1,
+			profile = false,
+		}
+		run_game(window_opts,default_allocator,&tracking_allocator)
+		return
+	}
+	// if len(opts.windows) == 1 {
+	// 	window_opts := launchOpts.parse_window_string(opts.windows[i]);
+	// 	run_game(window_opts,default_allocator,&tracking_allocator)
+	// 	return
+	// }
+	for i := 0;i<len(opts.windows);i+=1 {
+		if i == 0 {
+			//we dont want to run the game here we will run the first instance later
+			continue
+		} else {
+			//launch process
+			log.debug("launching second process")
+		    _, start_err := os.process_start({
+		        command = {exe_path,"--window", opts.windows[i]},
+		        stdout  = os.stdout,
+		        stderr  = os.stderr,
+		    })
+		    if start_err != nil {
+		        fmt.eprintln("Failed to start process:", start_err)
+		        return
+			}
+		}
+	}
+	window_opts := launchOpts.parse_window_string(opts.windows[0])
+	run_game(window_opts,default_allocator,&tracking_allocator)
+	return
 }
 
 reset_tracking_allocator :: proc(a: ^mem.Tracking_Allocator) -> bool {
@@ -136,7 +172,7 @@ reset_tracking_allocator :: proc(a: ^mem.Tracking_Allocator) -> bool {
 	}
 
 
-run_game :: proc(default_allocator:mem.Allocator,tracking_allocator: ^mem.Tracking_Allocator) {
+run_game :: proc(windows_opt:launchOpts.WindowOptions,default_allocator:mem.Allocator,tracking_allocator: ^mem.Tracking_Allocator) {
 	game_api_version := 0
 	game_api, game_api_ok := load_game_api(game_api_version)
 
