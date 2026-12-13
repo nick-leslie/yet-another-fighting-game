@@ -83,7 +83,6 @@ send_message :: proc(mannager:^ReliableUdpMannager($T), packet:T,tick:int) -> (i
         return 0,nil
     }
     bytes,net_err := net.send_udp(mannager.socket,raw_packet,mannager.send_endpoint)
-    log.debug(mannager)
     // assert(false)
     if net_err != net.UDP_Send_Error.None {
         return bytes,net_err

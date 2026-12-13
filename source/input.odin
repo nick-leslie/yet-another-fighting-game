@@ -242,7 +242,7 @@ push_to_input_buffer :: proc(mannager:^InputMannager,frame:int,p1_side:bool) -> 
 }
 
 remote_rollback_and_prediction :: proc(mannager:^InputMannager,frame:int) -> int {
-    log.debug("-------------- start of rollback")
+    log.debug("-------------- start of rollback player %d")
     //predicting code
     // this needs to be a prtr that way the changes are percisted
     input_queue := &mannager.remote_inputs

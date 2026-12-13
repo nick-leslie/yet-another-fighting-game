@@ -401,24 +401,41 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 		game_run = false,
 	}
 	render.set_fonts(&g.fonts)
-	log.debug("connecting to network")
-	log.debug(opts)
+
 	// network_mannager,err := make_network_mannager(bind_port,"127.0.0.1",target_port,arena_alocator)
-	session,session_err := make_session(opts.bind_port,opts.target_ip,opts.target_port,&g.p2_input_mannager.remote_inputs,arena_alocator)
-	log.debug(session)
-	// assert(false)
-	// log.debug(network_mannager)
-	if session == nil || session_err != nil {
-		log.debug("failed to connect")
-		return
+	// TODO this is slop fix this
+	if g.p1_input_mannager.remote == true {
+		session,session_err := make_session(
+			opts.bind_port,
+			opts.target_ip,
+			opts.target_port,
+			&g.p1_input_mannager.remote_inputs,
+			arena_alocator,
+		)
+		if session == nil || session_err != nil {
+			log.debug("failed to connect")
+			return
+		}
+		g.network_session=session.?
+	} else {
+		session,session_err := make_session(
+			opts.bind_port,
+			opts.target_ip,
+			opts.target_port,
+			&g.p2_input_mannager.remote_inputs,
+			arena_alocator,
+		)
+		if session == nil || session_err != nil {
+			log.debug("failed to connect")
+			return
+		}
+		g.network_session=session.?
 	}
 	// if network_mannager == nil || err != nil {
 	// 	log.debug("failed to connect")
 	// 	return
 	// }
 	// g.network_mannager=network_mannager.?
-	g.network_session=session.?
-	log.debug(session)
 	start_network_loop(&g.network_session)
 	// last_world_state=gk.serlize_world(g.world)
 	// setup the inital world state

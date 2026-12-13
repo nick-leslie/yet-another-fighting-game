@@ -42,6 +42,12 @@ create_debug_ui_layout :: proc() -> clay.ClayArray(clay.RenderCommand) {
 			clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}),
 		)
 		//todo reduce the distance between stuff
+		if g.p1_input_mannager.remote {
+			clay.Text("p1 remote",clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}))
+		}
+		if g.p2_input_mannager.remote {
+			clay.Text("p2 remote",clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}))
+		}
 		clay.Text("buffer p1",clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}))
 		input_history(g.world.p1_input_buffer)
 		clay.Text("buffer p2",clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}))

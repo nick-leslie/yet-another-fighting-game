@@ -115,6 +115,11 @@ end_network_loop :: proc(mannager:^SessionMannager) {
     }
 }
 
+//TODO we definently have bugs
+
+//TODO we need to add rift correction
+//
+
 //this should be in another thread
 recv_network_loop :: proc(mannager:^SessionMannager) {
 	context.logger = g_context.logger
@@ -137,6 +142,8 @@ recv_network_loop :: proc(mannager:^SessionMannager) {
 		switch state in msg.message_type {
 		//TODO game start not working of we packet loss
 		case RequestGameStart:
+			//todo we have bugs here player 1 is never sending game MAX_INPUTS
+			//
             now := time.now()
             send_msg := NetworkMessage {
                 packet_version=MESSAGE_VERSION,
@@ -149,6 +156,7 @@ recv_network_loop :: proc(mannager:^SessionMannager) {
             // log.debug(send_msg)
             netcode.send_message(&mannager.udp,send_msg,1)
 		case AcceptGameStart:
+
 		    log.debug("accepted game start")
 			g.game_run = true
 			remote_now := state.now
