@@ -405,6 +405,8 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 	log.debug(opts)
 	// network_mannager,err := make_network_mannager(bind_port,"127.0.0.1",target_port,arena_alocator)
 	session,session_err := make_session(opts.bind_port,opts.target_ip,opts.target_port,&g.p2_input_mannager.remote_inputs,arena_alocator)
+	log.debug(session)
+	// assert(false)
 	// log.debug(network_mannager)
 	if session == nil || session_err != nil {
 		log.debug("failed to connect")

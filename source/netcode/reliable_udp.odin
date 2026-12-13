@@ -47,7 +47,7 @@ make_reliable_mannager :: proc(
         return ReliableUdpMannager(T){},UdpCreateError.FailedToParseAddress
     }
 
-    udp_socket,udp_err := net.make_bound_udp_socket(target_addr,target_port)
+    udp_socket,udp_err := net.make_bound_udp_socket(bind_addr,bind_port)
     net.set_blocking(udp_socket,true)
     if udp_err != nil {
     	log.error("failed to bind to socket")
@@ -83,6 +83,8 @@ send_message :: proc(mannager:^ReliableUdpMannager($T), packet:T,tick:int) -> (i
         return 0,nil
     }
     bytes,net_err := net.send_udp(mannager.socket,raw_packet,mannager.send_endpoint)
+    log.debug(mannager)
+    // assert(false)
     if net_err != net.UDP_Send_Error.None {
         return bytes,net_err
     }
