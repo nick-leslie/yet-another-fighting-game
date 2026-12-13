@@ -126,6 +126,9 @@ main :: proc() {
 			mode=.game,
 			player=1,
 			profile = false,
+			ip_string = "127.0.0.1",
+			bind_port=3636,
+			target_port=3636,
 		}
 		run_game(window_opts,default_allocator,&tracking_allocator)
 		return
@@ -154,6 +157,7 @@ main :: proc() {
 		}
 	}
 	window_opts := launchOpts.parse_window_string(opts.windows[0])
+	log.debug(window_opts)
 	run_game(window_opts,default_allocator,&tracking_allocator)
 	return
 }

@@ -27,7 +27,6 @@ created.
 
 package game
 
-import "core:strconv"
 import "core:log"
 import "base:runtime"
 // import "core:math/linalg"
@@ -38,7 +37,6 @@ import clay "../libs/clay-odin"
 // import psy "./physics"
 import vmem "core:mem/virtual"
 import chars "./characters"
-import "core:os"
 import "core:time"
 import char "./characters"
 import "./netcode"
@@ -378,13 +376,13 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 		// network_mannager=network_mannager.?,
 		p1_input_mannager=InputMannager {
             controls=p1_controls,
-        remote = false,
+            remote = false if opts.player == 1 else true,
             network_mannager_ptr = &g.network_session,
             delay = 0,
 		},
 		p2_input_mannager=InputMannager {
             controls=p2_controls,
-            remote = true,
+            remote =  false if opts.player == 2 else true,
             network_mannager_ptr = &g.network_session,
             delay = 0,
 		},
@@ -395,24 +393,9 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 	}
 	render.set_fonts(&g.fonts)
 	log.debug("connecting to network")
-	bind_port := 3636
-	target_port := 3636
-	if len(os.args) >= 2 {
-		port_from_str,ok := strconv.parse_int(os.args[1])
-		log.debug(port_from_str)
-		if ok == true {
-			bind_port = port_from_str
-		}
-	}
-	if len(os.args) >= 3 {
-		port_from_str,ok := strconv.parse_int(os.args[2])
-		log.debug(port_from_str)
-		if ok == true {
-			target_port = port_from_str
-		}
-	}
+	log.debug(opts)
 	// network_mannager,err := make_network_mannager(bind_port,"127.0.0.1",target_port,arena_alocator)
-	session,session_err := make_session(bind_port,"127.0.0.1",target_port,&g.p2_input_mannager.remote_inputs,arena_alocator)
+	session,session_err := make_session(opts.bind_port,opts.ip_string,opts.target_port,&g.p2_input_mannager.remote_inputs,arena_alocator)
 	// log.debug(network_mannager)
 	if session == nil || session_err != nil {
 		log.debug("failed to connect")

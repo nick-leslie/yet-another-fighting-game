@@ -21,6 +21,9 @@ WindowOptions :: struct {
 	player:int `player number`,
 	//todo set log level here
 	profile:bool`should profile`,
+	ip_string:string,
+	bind_port:int,
+	target_port:int,
 }
 
 parse_window_string :: proc(window_string:string) -> WindowOptions{
@@ -39,6 +42,25 @@ parse_window_string :: proc(window_string:string) -> WindowOptions{
 			assert(ok,"this needs to be a number")
 			opts.player = num
 		}
+		if strings.has_prefix(str,"ip") {
+			sections := strings.split(str,":",context.temp_allocator)
+			assert(len(sections) > 3,"should have 3 sections")
+			addr := sections[1] // todo check this
+			opts.ip_string = addr
+			bind_port := sections[2]
+			bind_port_num, bind_ok := strconv.parse_int(bind_port)
+			assert(bind_ok,"bind port needs to be a number")
+			opts.target_port = bind_port_num
+			if len(sections) == 4 {
+				target_port := sections[3]
+				log.debug(target_port)
+				target_port_num, target_ok := strconv.parse_int(target_port)
+				assert(target_ok,"target port needs to be a number")
+				opts.target_port = target_port_num
+			} else {
+				opts.target_port = bind_port_num
+			}
+		}
 		switch str {
 		case "game":
 			opts.mode = .game
@@ -48,5 +70,6 @@ parse_window_string :: proc(window_string:string) -> WindowOptions{
 			opts.profile = true
 		}
 	}
+	log.debug(opts)
 	return opts
 }
