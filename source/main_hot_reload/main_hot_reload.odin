@@ -126,7 +126,7 @@ main :: proc() {
 			mode=.game,
 			player=1,
 			profile = false,
-			ip_string = "127.0.0.1",
+			target_ip = "127.0.0.1",
 			bind_port=3636,
 			target_port=3636,
 		}

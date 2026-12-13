@@ -323,16 +323,25 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 		medium_key = rl.KeyboardKey.K,
 		heavy_key = rl.KeyboardKey.L,
 	}
-	p2_controls := GamePad {
-		gamepad = 0,
-		up_key = rl.GamepadButton.LEFT_FACE_UP,
-		down_key = rl.GamepadButton.LEFT_FACE_DOWN,
-		left_key = rl.GamepadButton.LEFT_FACE_LEFT,
-		right_key = rl.GamepadButton.LEFT_FACE_RIGHT,
-		light_key = rl.GamepadButton.RIGHT_FACE_LEFT,
-		medium_key = rl.GamepadButton.RIGHT_FACE_UP,
-		heavy_key = rl.GamepadButton.RIGHT_FACE_RIGHT,
+	p2_controls := Keyboard {
+		up_key = rl.KeyboardKey.UP,
+		down_key = rl.KeyboardKey.DOWN,
+		left_key = rl.KeyboardKey.LEFT,
+		right_key = rl.KeyboardKey.RIGHT,
+		light_key = rl.KeyboardKey.J,
+		medium_key = rl.KeyboardKey.K,
+		heavy_key = rl.KeyboardKey.L,
 	}
+	// p2_controls := GamePad {
+	// 	gamepad = 0,
+	// 	up_key = rl.GamepadButton.LEFT_FACE_UP,
+	// 	down_key = rl.GamepadButton.LEFT_FACE_DOWN,
+	// 	left_key = rl.GamepadButton.LEFT_FACE_LEFT,
+	// 	right_key = rl.GamepadButton.LEFT_FACE_RIGHT,
+	// 	light_key = rl.GamepadButton.RIGHT_FACE_LEFT,
+	// 	medium_key = rl.GamepadButton.RIGHT_FACE_UP,
+	// 	heavy_key = rl.GamepadButton.RIGHT_FACE_RIGHT,
+	// }
 	// p2_controls := Remote {
 
 	// }
@@ -395,7 +404,7 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 	log.debug("connecting to network")
 	log.debug(opts)
 	// network_mannager,err := make_network_mannager(bind_port,"127.0.0.1",target_port,arena_alocator)
-	session,session_err := make_session(opts.bind_port,opts.ip_string,opts.target_port,&g.p2_input_mannager.remote_inputs,arena_alocator)
+	session,session_err := make_session(opts.bind_port,opts.target_ip,opts.target_port,&g.p2_input_mannager.remote_inputs,arena_alocator)
 	// log.debug(network_mannager)
 	if session == nil || session_err != nil {
 		log.debug("failed to connect")
