@@ -1,5 +1,6 @@
 package utils
 @(require) import "core:log"
+import "core:fmt"
 
 Buffer :: struct($N:int,$T:typeid) {
     buffer:[N]T,
@@ -56,12 +57,16 @@ insert_at_frame :: proc(buffer:^FrameTrackedBuffer($N,$T),item:T,frame:int) -> T
 }
 
 get_at_frame :: proc(buffer:FrameTrackedBuffer($N,$T),frame:int) -> T {
-    ensure(buffer.current_frame-frame <= cap(buffer.buffer),"you cant search back further than the frame requires")
+	fmt.ensuref(buffer.current_frame - frame <= cap(buffer.buffer),
+    "can't search back %v frames, buffer holds %v",
+    buffer.current_frame - frame, cap(buffer.buffer))
     index := frame %% N
     return buffer.buffer[index]
 }
 get_at_frame_prt :: proc(buffer:^FrameTrackedBuffer($N,$T),frame:int) -> ^T {
-    ensure(buffer.current_frame-frame <= cap(buffer.buffer),"you cant search back further than the frame requires")
+	fmt.ensuref(buffer.current_frame - frame <= cap(buffer.buffer),
+    "can't search back %v frames, buffer holds %v",
+    buffer.current_frame - frame, cap(buffer.buffer))
     index := frame %% N
     return &buffer.buffer[index]
 }

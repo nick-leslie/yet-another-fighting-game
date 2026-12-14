@@ -58,6 +58,7 @@ Game_API :: struct {
 	api_version: int,
 }
 
+//todo update so that both programs hot reload
 load_game_api :: proc(api_version: int) -> (api: Game_API, ok: bool) {
 	mod_time, mod_time_error := os.last_write_time_by_name(GAME_DLL_PATH)
 	if mod_time_error != os.ERROR_NONE {
@@ -69,7 +70,14 @@ load_game_api :: proc(api_version: int) -> (api: Game_API, ok: bool) {
 	}
 
 	game_dll_name := fmt.tprintf(GAME_DLL_DIR + "game_{0}" + DLL_EXT, api_version)
-	copy_dll(game_dll_name) or_return
+	if os.exists(game_dll_name) {
+		t, err := os.last_write_time_by_name(game_dll_name)   // t: os.File_Time (i64)
+		assert(err == nil,"we should not get an error here on getting the modified file time")
+		api.api_version = api_version
+		api.modification_time = t
+	} else {
+		copy_dll(game_dll_name) or_return
+	}
 
 	// This proc matches the names of the fields in Game_API to symbols in the
 	// game DLL. It actually looks for symbols starting with `game_`, which is
@@ -201,6 +209,7 @@ run_game :: proc(windows_opt:launchOpts.WindowOptions,default_allocator:mem.Allo
 
 		if game_dll_mod_err == os.ERROR_NONE && game_api.modification_time != game_dll_mod {
 			reload = true
+			assert(false,"we are force reloading when we run two terminals")
 		}
 
 		if reload {

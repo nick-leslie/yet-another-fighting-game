@@ -299,7 +299,7 @@ remote_rollback_and_prediction :: proc(mannager:^InputMannager,frame:int) -> int
     }
     if earlyest_frame != frame {
         log.debug(peeked_input)
-        log.debug("rollback to ",earlyest_frame)
+        log.debug("rollback to ",earlyest_frame,"from frame",frame)
         log.debug("read index",input_queue.read_index,"write index",input_queue.inner.index)
         return earlyest_frame
     }
