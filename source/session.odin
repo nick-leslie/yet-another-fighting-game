@@ -59,7 +59,7 @@ LobbyCreateError :: enum {
 	FailedToMakeReliableUdp,
 }
 MESSAGE_VERSION :: 0
-MAX_ROLLBACK_WINDOW :: 15
+MAX_ROLLBACK_WINDOW :: 20
 MAX_NETWORK_WINDOW :: MAX_ROLLBACK_WINDOW * 2 // we should figure this out
 SessionMannager :: struct {
     udp:netcode.ReliableUdpMannager(NetworkMessage),
