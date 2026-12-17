@@ -262,7 +262,8 @@ remote_rollback_and_prediction :: proc(mannager:^InputMannager,frame:int) -> int
         log.debug("read index",input_queue.read_index,"write index",input_queue.inner.index)
         return -1
     }
-    peeked_input := utils.ring_peek(input_queue)
+    peeked_input,err := utils.ring_peek(input_queue)
+    assert(err == .None,"the ring buffer was empty")
     log.debug(peeked_input)
     // we keep peeking
     earlyest_frame := peeked_input.frame
@@ -276,7 +277,8 @@ remote_rollback_and_prediction :: proc(mannager:^InputMannager,frame:int) -> int
             break
         }
         prediction := utils.get_at_frame(mannager.input_buffer,peeked_input.frame)
-       	input := utils.ring_pop(input_queue)
+       	input,ring_buffer_err := utils.ring_pop(input_queue)
+        assert(ring_buffer_err == utils.Ring_Error.None,"the ring buffer was empty")
         log.debug("popped",input)
         if prediction.input == peeked_input.input {
         	// correct prediction keep draining the queue
@@ -294,7 +296,8 @@ remote_rollback_and_prediction :: proc(mannager:^InputMannager,frame:int) -> int
             utils.insert_at_frame(&mannager.input_buffer,input,input.frame)
             //insert a prediction as well
         }
-        peeked_input = utils.ring_peek(input_queue)
+        peeked_input,err = utils.ring_peek(input_queue)
+        assert(err == .None,"the ring buffer was empty")
         // return input.frame
     }
     if earlyest_frame != frame {
@@ -309,7 +312,8 @@ remote_rollback_and_prediction :: proc(mannager:^InputMannager,frame:int) -> int
         utils.insert_at_frame(&mannager.input_buffer,mannager.last_input,frame)
         return -1
     }
-    msg := utils.ring_pop(input_queue)
+    msg,ring_buffer_err := utils.ring_pop(input_queue)
+    assert(ring_buffer_err == utils.Ring_Error.None,"the ring buffer was empty")
     utils.insert_at_frame(&mannager.input_buffer,msg,frame)
     return -1
 }
