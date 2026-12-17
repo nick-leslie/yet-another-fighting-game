@@ -179,13 +179,15 @@ recv_network_loop :: proc(mannager:^SessionMannager) {
 			log.debug(state.start_time)
 			g.game_run = true
 		case SendInput:
+            log.debug("start got input ------------")
 			input:=gk.InputWithFrame {
                 frame=msg.frame,
                 input=state.input,
             }
             log.debug(input)
             // log.debug("remote read index",mannager.remote_input_queue.read_index,"write index",mannager.remote_input_queue.inner.index)
-            utils.push(&mannager.remote_input_queue.inner,input)
+            utils.ring_push(mannager.remote_input_queue,input)
+            log.debug("end got input ------------")
 			//conform input
 		case EndSession:
 		    log.debug("end session")
