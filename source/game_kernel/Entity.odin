@@ -50,7 +50,7 @@ setup_entity :: proc(entity:^Entity($CU),charecter:^CharecterBase(CU)) {
 // do we want to
 activate_entity :: proc(character:^CharecterBase($CU),entity_index:int,world:^World(CU)) {
 	// log.debug(character.entity_pool)
-	entity := &character.entity_pool[entity_index]
+	entity := &character.entity_pool.buffer[entity_index]
 	entity.hit_box_tracker_bit_mask = {} // reset current state flags
 	entity.activate(entity,character,world)
 	entity.active = true

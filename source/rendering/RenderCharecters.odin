@@ -80,7 +80,7 @@ charecter_draw :: proc(character: gk.CharecterBase($C),draw_boxes: bool) {
 			)
 		}
 	}
-	for &enity in character.entity_pool {
+	for enity in character.entity_pool.buffer {
 		if enity.active == true {
 			enity_state := enity.states[enity.current_state]
 			enity_frame := enity_state.frames[enity.current_frame]

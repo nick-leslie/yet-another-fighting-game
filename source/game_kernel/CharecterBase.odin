@@ -47,7 +47,7 @@ CharecterSerlizedState :: struct($CU:typeid) {
 
 
 
-
+MAX_ENTITYS :: 100
 
 //rename to charecter base
 CharecterBase :: struct($CU:typeid) {
@@ -68,7 +68,7 @@ CharecterBase :: struct($CU:typeid) {
 	// todo keep a
 	states:               [dynamic]State, // should this be state
 	patterns:             [dynamic]Pattern,
-    entity_pool:   	      [dynamic]Entity(CU), // this is the pool of entitys that we can spawn
+    entity_pool:   	      utils.Buffer(MAX_ENTITYS,Entity(CU)), // this is the pool of entitys that we can spawn // we may want to move this out
     using hooks:          CharecterHooks(CU),
 }
 
@@ -77,7 +77,6 @@ initilize_charecter_memory :: proc(char: ^CharecterBase($CU)) {
 	arena_alocator := vmem.arena_allocator(&char.arena)
 	char.patterns = make([dynamic]Pattern,arena_alocator)
 	char.states = make([dynamic]State,arena_alocator)
-	char.entity_pool = make([dynamic]Entity(CU),arena_alocator)
 	initilize_charecter_hooks(char)
 
 }
@@ -467,7 +466,7 @@ delete_charecter :: proc(char: ^CharecterBase($CU)) {
 
 
 
-serlize_charecter :: proc(char:CharecterBase($CU),allocator:runtime.Allocator) -> (CharecterSerlizedState(CU),[dynamic]SerlizedEntityState) {
+serlize_charecter :: proc(char:CharecterBase($CU)) -> (CharecterSerlizedState(CU),[dynamic]SerlizedEntityState) {
     entitys := make([dynamic]SerlizedEntityState,allocator)
     for i := 0 ; i<len(char.entity_pool);i+=1 {
         append_elem(&entitys,serlize_entity(char.entity_pool[i]))

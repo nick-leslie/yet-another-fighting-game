@@ -31,9 +31,9 @@ Stage :: struct {
 
 SerlizedWorld :: struct($CU:typeid) {
     p1:CharecterSerlizedState(CU),
-    p1_entity_pool:[dynamic]SerlizedEntityState,
+    p1_entity_pool:[MAX_ENTITYS]SerlizedEntityState,
     p2:CharecterSerlizedState(CU),
-    p2_entity_pool:[dynamic]SerlizedEntityState,
+    p2_entity_pool:[MAX_ENTITYS]SerlizedEntityState,
     hit_stop:u8,
     combo_counter:int,
    	p1_input_buffer:utils.FrameTrackedBuffer(INPUT_BUFFER_LENGTH,Input),
@@ -120,15 +120,15 @@ world_physics_tic ::proc(w:^World($CU)) {
 }
 
 
-serlize_world :: proc (w:World($CU),allocator:runtime.Allocator) -> SerlizedWorld(CU) {
+serlize_world :: proc (w:World($CU)) -> SerlizedWorld(CU) {
     serlized_world := SerlizedWorld(CU) {
         hit_stop=w.hit_stop,
         combo_counter=w.combo_counter,
        	p1_input_buffer=w.p1_input_buffer,
         p2_input_buffer=w.p2_input_buffer,
     }
-    p1,p1_entitys:=serlize_charecter(w.p1,allocator)
-    p2,p2_entitys:=serlize_charecter(w.p2,allocator)
+    p1,p1_entitys:=serlize_charecter(w.p1)
+    p2,p2_entitys:=serlize_charecter(w.p2)
 
     serlized_world.p1,serlized_world.p1_entity_pool=p1,p1_entitys
     serlized_world.p2,serlized_world.p2_entity_pool=p2,p2_entitys
