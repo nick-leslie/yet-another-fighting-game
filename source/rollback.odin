@@ -39,28 +39,13 @@ create_new_rollback_queue :: proc(w:gk.World($CU),p1_input_mannager:^InputMannag
 		p1_input_mannager=p1_input_mannager,
 		p2_input_mannager=p2_input_mannager,
 	}
-	err := vmem.arena_init_growing(&rollback_mannager.arena, MAX_ROLLBACK_WINDOW) // todo grow this
-	if err != nil {
-		assert(false,"failed to make rollback state")
-	}
-	arena_allocator := vmem.arena_allocator(&rollback_mannager.arena)
 	for i := 0 ; i < MAX_ROLLBACK_WINDOW; i+=1 {
 	    // we may need to increse this
-		backing := make([]byte,ROLLBACK_STATE_SIZE,arena_allocator)
-		slot_arena: vmem.Arena
-
-		static_err := vmem.arena_init_buffer(&slot_arena, backing[:])
-		if static_err != nil {
-			assert(false,"failed to make rollback state")
-		}
-		slot_allocator := vmem.arena_allocator(&slot_arena)
     	state := RollbackState(CU) {
-     		arena = slot_arena,
-            world_state = gk.serlize_world(w,slot_allocator),
+            world_state = gk.serlize_world(w),
        	}
         rollback_mannager.buffer[i] = state
 	}
-	log.debug("%d",rollback_mannager.current_index)
 	return rollback_mannager
 }
 
@@ -74,12 +59,7 @@ save_current_world_state :: proc(queue:^RollbackMannager($CU),world:gk.World(CU)
     queue.current_frame+=1
     index :=  queue.current_frame %% (len(queue.buffer)) // rollback windwo
     queue.current_index = index
-    old := &queue.buffer[index]
-    arena := &old.arena
-    vmem.arena_free_all(arena)
-    allocator := vmem.arena_allocator(arena)
 	state := RollbackState(CU) {
-		arena = arena^,
         world_state =  gk.serlize_world(g.world),
         frame_number = queue.current_frame,
    	}

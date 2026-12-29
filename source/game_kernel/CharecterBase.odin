@@ -1,6 +1,5 @@
 package game_kernel
 import "core:log"
-import "base:runtime"
 import vmem "core:mem/virtual"
 import psy "../physics"
 import fixed "core:math/fixed"
@@ -47,7 +46,7 @@ CharecterSerlizedState :: struct($CU:typeid) {
 
 
 
-MAX_ENTITYS :: 100
+MAX_ENTITYS :: 25
 
 //rename to charecter base
 CharecterBase :: struct($CU:typeid) {
@@ -82,7 +81,7 @@ initilize_charecter_memory :: proc(char: ^CharecterBase($CU)) {
 }
 
 setup_charecter :: proc(char: ^CharecterBase($CU)) {
-	for &entity in char.entity_pool {
+    for &entity in char.entity_pool.buffer {
 		log.debug("setting up enitty")
 		//
 		setup_entity(&entity,char)
@@ -146,7 +145,7 @@ charecter_update :: proc(character: ^CharecterBase($CU),other:^CharecterBase(CU)
 		updates(character,w)
 	}
 	character.current_frame += 1 // incrment the fraem by 1
-	for &entity in character.entity_pool {
+	for &entity in character.entity_pool.buffer {
 		if entity.active == true {
 			entity_update(&entity,character,w)
 		}
@@ -466,20 +465,20 @@ delete_charecter :: proc(char: ^CharecterBase($CU)) {
 
 
 
-serlize_charecter :: proc(char:CharecterBase($CU)) -> (CharecterSerlizedState(CU),[dynamic]SerlizedEntityState) {
-    entitys := make([dynamic]SerlizedEntityState,allocator)
+serlize_charecter :: proc(char:CharecterBase($CU)) -> (CharecterSerlizedState(CU),[MAX_ENTITYS]SerlizedEntityState) {
+    entitys := [MAX_ENTITYS]SerlizedEntityState
     for i := 0 ; i<len(char.entity_pool);i+=1 {
-        append_elem(&entitys,serlize_entity(char.entity_pool[i]))
+        entitys[i] = serlize_entity(char.entity_pool[i])
     }
     // log.debug(entitys[:])
     return char.serlized_state,entitys
 }
-deserlize_charecter :: proc(state:CharecterSerlizedState($CU),entitys_states:[dynamic]SerlizedEntityState,char:^CharecterBase(CU)) {
+deserlize_charecter :: proc(state:CharecterSerlizedState($CU),entitys_states:[MAX_ENTITYS]SerlizedEntityState,char:^CharecterBase(CU)) {
     char.serlized_state = state
     assert(len(entitys_states) == len(char.entity_pool),"entity pool must match the size of the serlized state")
-    for i := 0 ; i<len(char.entity_pool);i+=1 {
+    for i := 0 ; i<len(char.entity_pool.buffer);i+=1 {
     	// log.debug("deserlizing entity")
-        deserlize_entity(entitys_states[i],&char.entity_pool[i])
+        deserlize_entity(entitys_states[i],&char.entity_pool.buffer[i])
     }
     //todo deserlize entity here
 }
