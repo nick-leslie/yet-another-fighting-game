@@ -44,6 +44,8 @@ import render "rendering"
 @(require) import "./launchOpts"
 @(require) import "core:sync"
 @(require) import "core:prof/spall"
+import "./rollback"
+import "core:hash/xxhash"
 
 USE_PROFILING :: #config(USE_PROFILING, false)
 
@@ -196,6 +198,19 @@ draw_main_menu :: proc(screen:^MainMenu) {
 // last_world_state:gk.SerlizedWorld
 //
 
+
+run_game_kernel :: proc(inputs:[2]gk.Input,last_state:rollback.RollbackState,frame:int) -> rollback.RollbackState {
+    gk.deserlize_world(last_state.world_state,&g.world)
+   	gk.world_tic(world,p1_input,p2_input,frame)
+   	gk.world_physics_tic(world)
+    serlized_world := gk.serlize_world(g.world)
+    h64 := xxhash.XXH3_64(serlized_world)
+    return rollback.RollbackState {
+        frame_number=frame_number,
+        world_state = serlized_world,
+        hash = h64
+    }
+}
 
 run_game_sim :: proc(world:^gk.World($C),frame:int) {
     rollback_to_p1 := push_to_input_buffer(&g.p1_input_mannager,frame,world.p1.serlized_state.p1_side)

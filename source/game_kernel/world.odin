@@ -135,6 +135,9 @@ serlize_world :: proc (w:World($CU)) -> SerlizedWorld(CU) {
     // ,allocator:runtime.Allocator
     return serlized_world
 }
+
+
+
 // this is for the rollback deselization to resimulate
 deserlize_world :: proc (serlized:SerlizedWorld($CU),percistent:^World(CU)) -> ^World(CU) {
     deserlize_charecter(serlized.p1,serlized.p1_entity_pool,&percistent.p1)
@@ -145,3 +148,4 @@ deserlize_world :: proc (serlized:SerlizedWorld($CU),percistent:^World(CU)) -> ^
     percistent.combo_counter = serlized.combo_counter
     return percistent
 }
+
