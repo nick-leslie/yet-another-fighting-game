@@ -48,9 +48,9 @@ ring_pop :: proc(rb: ^RingBuffer($N,$T)) -> (item: T, err: Ring_Error) {
     return item, .None
 }
 
-ring_peek :: proc(rb: ^RingBuffer($N,$T)) -> (item: T, err: Ring_Error) {
-    if rb.count == 0 do return item, .Empty
-    return rb.buffer[rb.read_index], .None
+ring_peek :: proc(rb: RingBuffer($N,$T)) -> Maybe(T) {
+    if rb.count == 0 do return  nil
+    return rb.buffer[rb.read_index]
 }
 
 ring_len :: proc(buffer:^RingBuffer($N,$T)) -> int{

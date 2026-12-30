@@ -1,5 +1,5 @@
 package rollback
 
-network_session :: struct {
+NetworkSession :: struct {
     
 }
