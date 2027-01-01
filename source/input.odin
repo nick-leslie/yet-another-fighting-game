@@ -2,9 +2,8 @@ package game
 
 import gk "game_kernel"
 import rl "vendor:raylib"
-import "./utils"
+// import "./utils"
 @(require) import "core:log"
-import "./netcode"
 
 
 

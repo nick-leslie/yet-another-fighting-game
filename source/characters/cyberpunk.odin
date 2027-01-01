@@ -7,7 +7,7 @@ import gk "../game_kernel"
 import psy "../physics"
 import vmem "core:mem/virtual"
 import  tools "../helpers"
-
+import "../utils"
 // could use the marvel token bar but let both players influce it
 
 
@@ -1433,11 +1433,11 @@ cyberpunk_entity_fireball_light ::proc(char: ^gk.CharecterBase($Charecter)) -> i
    	context.allocator = vmem.arena_allocator(&char.arena)
     on_frame_index := gk.push_function(&char.hooks.onFrame,proc(charecter: ^gk.CharecterBase(Charecter),w:^gk.World(Charecter)) {
         entity_index := charecter.serlized_state.charecter_info.charecter_spesific_data.(Cyberpunk).light_fireball_entity_index
-        entity := &charecter.entity_pool[entity_index]
+        entity := &charecter.entity_pool.buffer[entity_index]
 		if entity.charecter_ptr.p1_side do entity.body.velocity.x = psy.invert_fixed(entity.move_speed)
 		if !entity.charecter_ptr.p1_side do entity.body.velocity.x = entity.move_speed
 	})
-	append(&char.entity_pool,gk.Entity(Charecter) {
+	utils.ring_push(&char.entity_pool,gk.Entity(Charecter) {
 		move_speed = psy.init_from_parts(4,0),
 		states = {
 			gk.State {
@@ -1486,7 +1486,7 @@ cyberpunk_entity_fireball_light ::proc(char: ^gk.CharecterBase($Charecter)) -> i
 		deactivate=        proc(self:^gk.Entity(Charecter),charecter:^gk.CharecterBase(Charecter),world:^gk.World(Charecter)) {},
 	})
 	log.debug(char.entity_pool)
-	index := len(char.entity_pool)-1
+	index := char.entity_pool.index-1
 	return index
 }
 
@@ -1494,12 +1494,12 @@ cyberpunk_entity_fireball_medium ::proc(char: ^gk.CharecterBase($Charecter)) -> 
    	context.allocator = vmem.arena_allocator(&char.arena)
     on_frame_index := gk.push_function(&char.hooks.onFrame,proc(charecter: ^gk.CharecterBase(Charecter),w:^gk.World(Charecter)) {
         entity_index := charecter.serlized_state.charecter_info.charecter_spesific_data.(Cyberpunk).med_fireball_entity_index
-        entity := &charecter.entity_pool[entity_index]
+        entity := &charecter.entity_pool.buffer[entity_index]
 		if entity.charecter_ptr.p1_side do entity.body.velocity.x = psy.invert_fixed(entity.move_speed)
 		if !entity.charecter_ptr.p1_side do entity.body.velocity.x = entity.move_speed
 		entity.body.velocity.y = psy.invert_fixed(entity.move_speed)
 	})
-	append(&char.entity_pool,gk.Entity(Charecter) {
+    utils.ring_push(&char.entity_pool,gk.Entity(Charecter) {
 		move_speed = psy.init_from_parts(4,0),
 		states = {
 			gk.State {
@@ -1546,7 +1546,7 @@ cyberpunk_entity_fireball_medium ::proc(char: ^gk.CharecterBase($Charecter)) -> 
 		deactivate=        proc(self:^gk.Entity(Charecter),charecter:^gk.CharecterBase(Charecter),world:^gk.World(Charecter)) {},
 	})
 	log.debug(char.entity_pool)
-	index := len(char.entity_pool)-1
+	index := char.entity_pool.index-1
 	return index
 }
 

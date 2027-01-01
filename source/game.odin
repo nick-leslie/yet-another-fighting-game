@@ -39,13 +39,13 @@ import vmem "core:mem/virtual"
 import chars "./characters"
 import "core:time"
 import char "./characters"
-import "./netcode"
 import render "rendering"
 @(require) import "./launchOpts"
 @(require) import "core:sync"
 @(require) import "core:prof/spall"
 import "./rollback"
 import "core:hash/xxhash"
+import "core:slice"
 
 USE_PROFILING :: #config(USE_PROFILING, false)
 
@@ -199,14 +199,17 @@ draw_main_menu :: proc(screen:^MainMenu) {
 //
 
 
-run_game_kernel :: proc(inputs:[2]gk.Input,last_state:rollback.RollbackState($CU),frame:int) -> rollback.RollbackState {
+run_game_kernel :: proc(inputs:[2]gk.Input,last_state:rollback.RollbackState($CU),frame:int) -> rollback.RollbackState(CU) {
     gk.deserlize_world(last_state.world_state,&g.world)
-   	gk.world_tic(world,p1_input,p2_input,frame)
-   	gk.world_physics_tic(world)
+
+   	gk.world_tic(&g.world,inputs[0],inputs[1],frame)
+   	gk.world_physics_tic(&g.world)
+
     serlized_world := gk.serlize_world(g.world)
-    h64 := xxhash.XXH3_64(serlized_world)
-    return rollback.RollbackState {
-        frame_number=frame_number,
+    bytes := slice.bytes_from_ptr(&serlized_world, size_of(serlized_world))
+    h64 := xxhash.XXH3_64(bytes)
+    return rollback.RollbackState(char.Charecter) {
+        frame_number=frame,
         world_state = serlized_world,
         hash = h64,
     }
@@ -214,24 +217,14 @@ run_game_kernel :: proc(inputs:[2]gk.Input,last_state:rollback.RollbackState($CU
 
 run_game_sim :: proc(frame:int) {
     last_state := rollback.get_last_state(g.rollback_mannager)
-    rollback_frame := rollback.drain_remote_input_queue_and_correct_buffer(g.rollback_mannager)
+    rollback_frame := rollback.drain_remote_input_queue_and_correct_buffer(&g.rollback_mannager)
     if rollback_frame != -1 {
-        last_state = rollback.resimulate(g.rollback_mannager,rollback_frame,frame)
+        last_state = rollback.resimulate(&g.rollback_mannager,rollback_frame,frame)
     }
+    p1_input := poll_charecter_input(g.p1_input_mannager.controls,last_state.world_state.p1.p1_side) if g.p1_input_mannager.remote else rollback.get_remote_input_or_predict(g.rollback_mannager,frame)
+    p2_input := poll_charecter_input(g.p1_input_mannager.controls,last_state.world_state.p2.p1_side) if g.p2_input_mannager.remote else rollback.get_remote_input_or_predict(g.rollback_mannager,frame)
     // this is dumb
-    // p1_inpit := switch g.p1_input_mannager.remote {
-    //     case true:
-    //         return poll_charecter_input(g.p1_input_mannager.controls,world.p1.serlized_state.p1_side)
-    //     case false:
-    //         return rollback.get_remote_input_or_predict()
-    // }
-    // p2_input := if g.p2_input_mannager.remote == true 
-    //     case true:
-    //         return poll_charecter_input(g.p1_input_mannager.controls,world.p1.serlized_state.p1_side)
-    //     case false:
-    //         rollback.get_remote_input_or_predict()
-    // }
-    state := run_game_kernel({},last_state,frame)
+    state := run_game_kernel({p1_input,p2_input},last_state,frame)
     rollback.save_new_state(&g.rollback_mannager,state)
 }
 
@@ -437,7 +430,7 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 		cam = game_camera(),
 		fonts = fonts,
 		game_run = false,
-		rollback_mannager =  rollback.make_rollback_mannager(char.Charecter),
+		rollback_mannager =  rollback.make_rollback_mannager(char.Charecter,0,1),
 	}
 
 	render.set_fonts(&g.fonts)

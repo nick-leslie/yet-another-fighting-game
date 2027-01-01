@@ -7,6 +7,7 @@ import gk "../game_kernel"
 import psy "../physics"
 import vmem "core:mem/virtual"
 import  tools "../helpers"
+import "../utils"
 
 Pocket :: struct {
     light_fireball_entity_index:int,
@@ -133,7 +134,7 @@ pocket_state_light_cloak :: proc(char: ^gk.CharecterBase(Charecter)) -> int {
 		 // todo change me
 		check_exit = air_state_cancel_index, // todo change me
 	})
-    
+
    	append(&char.states, move)
 	index := len(char.states)-1
 	return index
@@ -144,11 +145,11 @@ pocket_entity_cloak_light ::proc(char: ^gk.CharecterBase($Charecter)) -> int{
    	context.allocator = vmem.arena_allocator(&char.arena)
     on_frame_index := gk.push_function(&char.hooks.onFrame,proc(charecter: ^gk.CharecterBase(Charecter),w:^gk.World(Charecter)) {
         entity_index := charecter.serlized_state.charecter_info.charecter_spesific_data.(Cyberpunk).light_fireball_entity_index
-        entity := &charecter.entity_pool[entity_index]
+        entity := &charecter.entity_pool.buffer[entity_index]
 		if entity.charecter_ptr.p1_side do entity.body.velocity.x = psy.invert_fixed(entity.move_speed)
 		if !entity.charecter_ptr.p1_side do entity.body.velocity.x = entity.move_speed
 	})
-	append(&char.entity_pool,gk.Entity(Charecter) {
+	utils.ring_push(&char.entity_pool,gk.Entity(Charecter) {
 		move_speed = psy.init_from_parts(4,0),
 		states = {
 			gk.State {
@@ -197,6 +198,6 @@ pocket_entity_cloak_light ::proc(char: ^gk.CharecterBase($Charecter)) -> int{
 		deactivate=        proc(self:^gk.Entity(Charecter),charecter:^gk.CharecterBase(Charecter),world:^gk.World(Charecter)) {},
 	})
 	log.debug(char.entity_pool)
-	index := len(char.entity_pool)-1
+	index := char.entity_pool.index-1
 	return index
 }

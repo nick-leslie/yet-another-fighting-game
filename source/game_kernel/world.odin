@@ -62,8 +62,6 @@ g_context: runtime.Context
 world_init :: proc(p1:CharecterBase($CU),p2:CharecterBase(CU)) -> World(CU) {
 	log.info("creating world")
 	g_context = context
-	p1 := p1 //todo figure out this
-	p2 := p2
 	world := World(CU){}
 	world.p1_input_buffer = {}
 	world.p2_input_buffer = {}

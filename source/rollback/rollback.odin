@@ -1,10 +1,11 @@
 package rollback
 import gk "../game_kernel"
 import "../utils"
+import vmem "core:mem/virtual"
 
 // we could make this more generic
 RollbackState :: struct($CU:typeid) {
-    world_state:gk.World(CU),
+    world_state:gk.SerlizedWorld(CU),
     frame_number:int,
     inputs:[2]gk.Input,
     hash:u64, // some other type
@@ -12,12 +13,17 @@ RollbackState :: struct($CU:typeid) {
 
 MAX_ROLLBACK_FRAMES_STORED :: 60*90 // todo refine this to the max seconds
 
+RollbackInput :: struct {
+	input:gk.InputWithFrame,
+	verified:bool,
+}
+
 MAX_REMOTE_INPUTS :: 40
 RollbackMannager ::struct($CU:typeid) {
     state_buffer: [dynamic]RollbackState(CU),
     run_frame: proc(inputs:[2]gk.InputWithFrame,last_state:RollbackState(CU),frame:int) -> RollbackState(CU),
    	arena:     		vmem.Arena,
-    input_buffers: [dynamic][2]Maybe(gk.InputWithFrame),
+    input_buffers: [dynamic][2]RollbackInput,
     remote_index:int,
     remote_input_queue:utils.RingBuffer(MAX_REMOTE_INPUTS,gk.InputWithFrame),
     local_index:int,
@@ -25,14 +31,15 @@ RollbackMannager ::struct($CU:typeid) {
 }
 
 make_rollback_mannager :: proc($CU:typeid,local_index:int,remote_index:int) -> RollbackMannager(CU) {
-    rollback_mannager := RollbackMannager {
+    rollback_mannager := RollbackMannager(CU) {
         local_index = local_index,
         remote_index=remote_index,
         current_frame=0,
     }
-   	arena_alocator := vmem.arena_allocator(&rollback_mannager.arena)
-    make_dynamic_array_len_cap(&rollback_mannager.state_buffer,0,MAX_ROLLBACK_FRAMES_STORED)
-    make_dynamic_array_len_cap(&rollback_mannager.input_buffers,0,MAX_ROLLBACK_FRAMES_STORED)
+   	arena_allocator := vmem.arena_allocator(&rollback_mannager.arena)
+    rollback_mannager.state_buffer = make_dynamic_array_len_cap([dynamic]RollbackState(CU),0,MAX_ROLLBACK_FRAMES_STORED,arena_allocator)
+    rollback_mannager.input_buffers = make_dynamic_array_len_cap([dynamic][2]RollbackInput,0,MAX_ROLLBACK_FRAMES_STORED,arena_allocator)
+    return rollback_mannager
 }
 
 
@@ -80,10 +87,10 @@ resimulate :: proc(rollback_manager:^RollbackMannager($CU),current_resimulated_f
         // is this smart
         return rollback_manager.state_buffer[current_resimulated_frame]
     }
-    old_state := utils.get_at_frame(rollback_manager.state_buffer,current_resimulated_frame)
-    inputs := {
-        rollback_manager.input_buffers[current_resimulated_frame][0],
-        rollback_manager.input_buffers[current_resimulated_frame][1],
+    old_state := rollback_manager.state_buffer[current_resimulated_frame]
+    inputs:[2]gk.InputWithFrame = {
+        rollback_manager.input_buffers[current_resimulated_frame][0].input,
+        rollback_manager.input_buffers[current_resimulated_frame][1].input,
     }
     new_state := rollback_manager.run_frame(inputs,old_state,current_resimulated_frame)
    	rollback_manager.state_buffer[current_resimulated_frame] = new_state
@@ -92,16 +99,17 @@ resimulate :: proc(rollback_manager:^RollbackMannager($CU),current_resimulated_f
 }
 
 
-add_local_input :: proc(rm:^RollbackMannager,frame:int,input:gk.Input) {
-    utils.insert_at_frame(&rm.input_buffers[rm.local_index],gk.InputWithFrame {
-        frame,
-        input,
+add_local_input :: proc(rm:^RollbackMannager($CU),frame:int,input:gk.Input) {
+    utils.insert_at_frame(&rm.input_buffers[rm.local_index],RollbackInput {
+        frame=frame,
+        input=input,
+        verified=true,
     },frame)
 }
 
 
 // drain the remote input queue here
-drain_remote_input_queue_and_correct_buffer :: proc (rm:^RollbackMannager) -> int {
+drain_remote_input_queue_and_correct_buffer :: proc (rm:^RollbackMannager($CU)) -> int {
     earlyest_mistake := max(int)
     for utils.ring_peek(rm.remote_input_queue) != nil {
         item,err := utils.ring_pop(&rm.remote_input_queue)
@@ -111,18 +119,22 @@ drain_remote_input_queue_and_correct_buffer :: proc (rm:^RollbackMannager) -> in
         if item.frame < earlyest_mistake {
             earlyest_mistake = item.frame
         }
-        rm.input_buffers[item.frame][rm.remote_index] = item
+        rm.input_buffers[item.frame][rm.remote_index] = RollbackInput {
+        	input=item,
+          	verified=true,
+        }
     }
     if earlyest_mistake == max(int) {
         return -1
-    } 
+    }
     return earlyest_mistake
 }
 
-get_remote_input_or_predict :: proc(rm:^RollbackMannager,frame:int) -> gk.Input {
-    if rm.input_buffers[frame][rm.remote_index] != nil {
-        return rm.input_buffers[frame][rm.remote_index]
+get_remote_input_or_predict :: proc(rm:RollbackMannager($CU),frame:int) -> gk.Input {
+	//this is weird
+    if rm.input_buffers[frame][rm.remote_index].verified {
+        return rm.input_buffers[frame][rm.remote_index].input.input
     }
     rm.input_buffers[frame][rm.remote_index] = rm.input_buffers[frame-1][rm.remote_index]
-    return rm.input_buffers[frame][rm.remote_index]
+    return rm.input_buffers[frame][rm.remote_index].input.input
 }

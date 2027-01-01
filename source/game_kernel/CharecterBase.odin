@@ -67,7 +67,7 @@ CharecterBase :: struct($CU:typeid) {
 	// todo keep a
 	states:               [dynamic]State, // should this be state
 	patterns:             [dynamic]Pattern,
-    entity_pool:   	      utils.Buffer(MAX_ENTITYS,Entity(CU)), // this is the pool of entitys that we can spawn // we may want to move this out
+    entity_pool:   	      utils.RingBuffer(MAX_ENTITYS,Entity(CU)), // this is the pool of entitys that we can spawn // we may want to move this out
     using hooks:          CharecterHooks(CU),
 }
 
@@ -248,8 +248,8 @@ character_check_hit :: proc(
 		}
 	}
 	//loop through entitys
-	for i:=0;i<len(other.entity_pool);i+=1 {
-		entity := &other.entity_pool[i]
+	for i:=0;i<other.entity_pool.count;i+=1 {
+		entity := &other.entity_pool.buffer[i]
 		if entity.active == true {
 		    entity_state,entity_frame := get_entity_state_frame(entity^)
  			for hitbox_index in entity_frame.hitbox_list {
@@ -450,7 +450,7 @@ charecter_physics_update :: proc(character: ^CharecterBase($CU),other:^Charecter
 	for &physcis_update in character.on_physics_update {
 		physcis_update(character,w)
 	}
-	for &entity in character.entity_pool {
+	for &entity in character.entity_pool.buffer {
 		if entity.active {
 			entity_physics_update(&entity,character,w)
 		}
@@ -466,16 +466,16 @@ delete_charecter :: proc(char: ^CharecterBase($CU)) {
 
 
 serlize_charecter :: proc(char:CharecterBase($CU)) -> (CharecterSerlizedState(CU),[MAX_ENTITYS]SerlizedEntityState) {
-    entitys := [MAX_ENTITYS]SerlizedEntityState
-    for i := 0 ; i<len(char.entity_pool);i+=1 {
-        entitys[i] = serlize_entity(char.entity_pool[i])
+    entitys := [MAX_ENTITYS]SerlizedEntityState{}
+    for i := 0 ; i<char.entity_pool.count;i+=1 {
+        entitys[i] = serlize_entity(char.entity_pool.buffer[i])
     }
     // log.debug(entitys[:])
     return char.serlized_state,entitys
 }
 deserlize_charecter :: proc(state:CharecterSerlizedState($CU),entitys_states:[MAX_ENTITYS]SerlizedEntityState,char:^CharecterBase(CU)) {
     char.serlized_state = state
-    assert(len(entitys_states) == len(char.entity_pool),"entity pool must match the size of the serlized state")
+    // assert(len(entitys_states) == char.entity_pool.count,"entity pool must match the size of the serlized state")
     for i := 0 ; i<len(char.entity_pool.buffer);i+=1 {
     	// log.debug("deserlizing entity")
         deserlize_entity(entitys_states[i],&char.entity_pool.buffer[i])
