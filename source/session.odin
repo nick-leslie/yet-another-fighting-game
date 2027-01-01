@@ -122,7 +122,6 @@ end_network_loop :: proc(mannager:^SessionMannager) {
 
 //this should be in another thread
 recv_network_loop :: proc(mannager:^SessionMannager) {
-	context.logger = g_context.logger
 	// make this not fixed
     // log.debug("started listening for messages")
     net.set_blocking(mannager.udp.socket,false)

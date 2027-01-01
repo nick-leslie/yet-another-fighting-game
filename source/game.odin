@@ -85,10 +85,10 @@ Game_Memory :: struct {
 	clay_arena:     clay.Arena,
 	clay_ctx:       ^clay.Context,
 	cam: 			rl.Camera3D,
-	rollback_state: RollbackMannager(char.Charecter),
-	p1_input_mannager:InputMannager,
-	p2_input_mannager:InputMannager,
 	network_session:SessionMannager,
+	rollback_mannager: rollback.RollbackMannager(char.Charecter),
+	p1_input_mannager:ControlsSettings,
+	p2_input_mannager:ControlsSettings,
 	// setup game arena
 	fonts: 			[dynamic]render.Raylib_Font,
 }
@@ -199,7 +199,7 @@ draw_main_menu :: proc(screen:^MainMenu) {
 //
 
 
-run_game_kernel :: proc(inputs:[2]gk.Input,last_state:rollback.RollbackState,frame:int) -> rollback.RollbackState {
+run_game_kernel :: proc(inputs:[2]gk.Input,last_state:rollback.RollbackState($CU),frame:int) -> rollback.RollbackState {
     gk.deserlize_world(last_state.world_state,&g.world)
    	gk.world_tic(world,p1_input,p2_input,frame)
    	gk.world_physics_tic(world)
@@ -208,46 +208,69 @@ run_game_kernel :: proc(inputs:[2]gk.Input,last_state:rollback.RollbackState,fra
     return rollback.RollbackState {
         frame_number=frame_number,
         world_state = serlized_world,
-        hash = h64
+        hash = h64,
     }
 }
 
-run_game_sim :: proc(world:^gk.World($C),frame:int) {
-    rollback_to_p1 := push_to_input_buffer(&g.p1_input_mannager,frame,world.p1.serlized_state.p1_side)
-    rollback_to_p2 := push_to_input_buffer(&g.p2_input_mannager,frame,world.p2.serlized_state.p1_side)
-    // log.debug(
-    //     "remote read index",g.p2_input_mannager.remote_inputs.read_index,
-    //     "write index",g.p2_input_mannager.remote_inputs.inner.index)
-
-    if rollback_to_p1 != -1 {
-        log.debug("p1 rolling back")
-        rollback_correct_frame(&g.rollback_state,world,rollback_to_p1)
+run_game_sim :: proc(frame:int) {
+    last_state := rollback.get_last_state(g.rollback_mannager)
+    rollback_frame := rollback.drain_remote_input_queue_and_correct_buffer(g.rollback_mannager)
+    if rollback_frame != -1 {
+        last_state = rollback.resimulate(g.rollback_mannager,rollback_frame,frame)
     }
-    if rollback_to_p2 != -1 {
-        log.debug("p2 rolling back")
-            //we have a rollback issue where we are not pusing fully to buffer
-    	    // assert(false,"we have a rollback")
-        rollback_correct_frame(&g.rollback_state,world,rollback_to_p2)
-    }
-    p1_input := get_input_at_frame(&g.p1_input_mannager,frame)
-    p2_input := get_input_at_frame(&g.p2_input_mannager,frame)
-
-
-    if ODIN_DEBUG == true {
-        debug_rollback(&g.rollback_state,world,DEBUG_ROLLBACK_FRAMES)
-    }
-
-    // last_world_state := get_current_state(&g.rollback_state)
-    // log.debug(g.rollback_state.current_index)
-    // gk.deserlize_world(last_world_state.world_state,&g.world)
-
-   	gk.world_tic(world,p1_input,p2_input,frame)
-   	gk.world_physics_tic(world)
-   	save_current_world_state(&g.rollback_state,world^)
-    // resend_packets(&g.network_mannager,frame) // is here the right place for it
-    netcode.resend_messages(&g.network_session.udp,g.frame)
-   	g.frame +=1
+    // this is dumb
+    // p1_inpit := switch g.p1_input_mannager.remote {
+    //     case true:
+    //         return poll_charecter_input(g.p1_input_mannager.controls,world.p1.serlized_state.p1_side)
+    //     case false:
+    //         return rollback.get_remote_input_or_predict()
+    // }
+    // p2_input := if g.p2_input_mannager.remote == true 
+    //     case true:
+    //         return poll_charecter_input(g.p1_input_mannager.controls,world.p1.serlized_state.p1_side)
+    //     case false:
+    //         rollback.get_remote_input_or_predict()
+    // }
+    state := run_game_kernel({},last_state,frame)
+    rollback.save_new_state(&g.rollback_mannager,state)
 }
+
+// run_game_sim :: proc(world:^gk.World($C),frame:int) {
+//     rollback_to_p1 := push_to_input_buffer(&g.p1_input_mannager,frame,world.p1.serlized_state.p1_side)
+//     rollback_to_p2 := push_to_input_buffer(&g.p2_input_mannager,frame,world.p2.serlized_state.p1_side)
+//     // log.debug(
+//     //     "remote read index",g.p2_input_mannager.remote_inputs.read_index,
+//     //     "write index",g.p2_input_mannager.remote_inputs.inner.index)
+//
+//     if rollback_to_p1 != -1 {
+//         log.debug("p1 rolling back")
+//         rollback_correct_frame(&g.rollback_state,world,rollback_to_p1)
+//     }
+//     if rollback_to_p2 != -1 {
+//         log.debug("p2 rolling back")
+//             //we have a rollback issue where we are not pusing fully to buffer
+//     	    // assert(false,"we have a rollback")
+//         rollback_correct_frame(&g.rollback_state,world,rollback_to_p2)
+//     }
+//     p1_input := get_input_at_frame(&g.p1_input_mannager,frame)
+//     p2_input := get_input_at_frame(&g.p2_input_mannager,frame)
+//
+//
+//     if ODIN_DEBUG == true {
+//         debug_rollback(&g.rollback_state,world,DEBUG_ROLLBACK_FRAMES)
+//     }
+//
+//     // last_world_state := get_current_state(&g.rollback_state)
+//     // log.debug(g.rollback_state.current_index)
+//     // gk.deserlize_world(last_world_state.world_state,&g.world)
+//
+//    	gk.world_tic(world,p1_input,p2_input,frame)
+//    	gk.world_physics_tic(world)
+//    	save_current_world_state(&g.rollback_state,world^)
+//     // resend_packets(&g.network_mannager,frame) // is here the right place for it
+//     netcode.resend_messages(&g.network_session.udp,g.frame)
+//    	g.frame +=1
+// }
 
 
 @(export)
@@ -277,7 +300,7 @@ game_update :: proc() {
         if g.game_run == true && in_remap == false{
             // the remote player should be the only one that decides when roll back
             if g.start_time != nil && time.diff(time.now(),g.start_time.?) < 0 {
-       	        run_game_sim(&g.world,g.frame)
+       	        run_game_sim(g.frame)
             }
         }
     	draw_game()
@@ -384,8 +407,8 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 	animation_count:i32 = 0
 	animations := rl.LoadModelAnimations("assets/tmp/UAL1_Standard.glb",&animation_count)
 	// does this work
-	arena_alocator := vmem.arena_allocator(&g.arena)
 	g = new(Game_Memory)
+	arena_alocator := vmem.arena_allocator(&g.arena)
 	g^ = Game_Memory {
         screen = InRound{},
 		app_run = true,
@@ -398,23 +421,25 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 		clay_ctx=clay_ctx,
 		world=gk.world_init(p1,p2),
 		// network_mannager=network_mannager.?,
-		p1_input_mannager=InputMannager {
+		p1_input_mannager=ControlsSettings {
             controls=p1_controls,
-            remote = false if opts.player == 1 else true,
-            network_mannager_ptr = &g.network_session,
+            // ControlsSettings = false if opts.player == 1 else true,
+            // network_mannager_ptr = &g.network_session,
             delay = 0,
 		},
-		p2_input_mannager=InputMannager {
+		p2_input_mannager=ControlsSettings {
             controls=p2_controls,
-            remote =  false if opts.player == 2 else true,
-            network_mannager_ptr = &g.network_session,
+            // ControlsSettings =  false if opts.player == 2 else true,
+            // network_mannager_ptr = &g.network_session,
             delay = 0,
 		},
 		// model_tmp=rl.LoadModel("assets/tmp/test.glb"),
 		cam = game_camera(),
 		fonts = fonts,
 		game_run = false,
+		rollback_mannager =  rollback.make_rollback_mannager(char.Charecter),
 	}
+
 	render.set_fonts(&g.fonts)
 
 	// network_mannager,err := make_network_mannager(bind_port,"127.0.0.1",target_port,arena_alocator)
@@ -424,7 +449,7 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 			opts.bind_port,
 			opts.target_ip,
 			opts.target_port,
-			&g.p1_input_mannager.remote_inputs,
+			&g.rollback_mannager.remote_input_queue,
 			arena_alocator,
 		)
 		if session == nil || session_err != nil {
@@ -433,11 +458,12 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 		}
 		g.network_session=session.?
 	} else {
+	    //todo slop fix me
 		session,session_err := make_session(
 			opts.bind_port,
 			opts.target_ip,
 			opts.target_port,
-			&g.p2_input_mannager.remote_inputs,
+			&g.rollback_mannager.remote_input_queue,
 			arena_alocator,
 		)
 		if session == nil || session_err != nil {
@@ -454,7 +480,6 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 	start_network_loop(&g.network_session)
 	// last_world_state=gk.serlize_world(g.world)
 	// setup the inital world state
-	g.rollback_state = create_new_rollback_queue(g.world,&g.p1_input_mannager,&g.p2_input_mannager)
 	game_hot_reloaded(g)
 }
 
@@ -483,7 +508,7 @@ game_shutdown :: proc() {
 	free(g.clay_arena.memory) // we may want to put this in its own arena
 	delete(g.fonts)
 	// destory_lobby(&g.network_mannager)
-	free_rollback_state_queue(&g.rollback_state)
+	// free_rollback_state_queue(&g.rollback_mannager)
 	end_network_loop(&g.network_session)
 	vmem.arena_destroy(&g.arena)
 	free(g)

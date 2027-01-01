@@ -31,11 +31,12 @@ Stage :: struct {
 
 SerlizedWorld :: struct($CU:typeid) {
     p1:CharecterSerlizedState(CU),
-    p1_entity_pool:[MAX_ENTITYS]SerlizedEntityState,
+    p1_entity_pool:[MAX_ENTITYS]SerlizedEntityState, //soa
     p2:CharecterSerlizedState(CU),
     p2_entity_pool:[MAX_ENTITYS]SerlizedEntityState,
     hit_stop:u8,
     combo_counter:int,
+    //todo compress this
    	p1_input_buffer:utils.FrameTrackedBuffer(INPUT_BUFFER_LENGTH,Input),
     p2_input_buffer:utils.FrameTrackedBuffer(INPUT_BUFFER_LENGTH,Input),
     // p1_entitys:[dynamic],

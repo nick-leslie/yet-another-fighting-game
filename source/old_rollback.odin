@@ -1,4 +1,4 @@
-// package game
+package game
 // import gk "game_kernel"
 // import vmem "core:mem/virtual"
 // @(require)import "core:mem"

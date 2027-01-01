@@ -1,5 +1,0 @@
-package rollback
-
-NetworkSession :: struct {
-    
-}
