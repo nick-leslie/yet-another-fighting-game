@@ -9,7 +9,7 @@ import "core:time"
 import "./utils"
 import "./netcode"
 @(require)import "core:log"
-
+import "./rollback"
 
 
 create_debug_ui_layout :: proc() -> clay.ClayArray(clay.RenderCommand) {
@@ -52,14 +52,62 @@ create_debug_ui_layout :: proc() -> clay.ClayArray(clay.RenderCommand) {
 		input_history(g.world.p1_input_buffer)
 		clay.Text("buffer p2",clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}))
 		input_history(g.world.p2_input_buffer)
-		clay.Text("net buffer p1",clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}))
-		// network_input_hisory(g.p1_input_mannager.input_buffer)
-		clay.Text("net buffer p2",clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}))
+		rollback_input_history(g.rollback_mannager)
+		// clay.Text("net buffer p1",clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}))
+		// // network_input_hisory(g.p1_input_mannager.input_buffer)
+		// clay.Text("net buffer p2",clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}))
 		// network_input_hisory(g.p2_input_mannager.input_buffer)
 		//todo fix these to the left and right
 	}
 
     return clay.EndLayout()
+}
+MAX_DISPLAYED_ROLLBACK_INPUTS :: 20
+rollback_input_history :: proc(rollback_mannager:rollback.RollbackMannager($CU)) {
+	// log.debug(rollback_mannager.current_frame)
+	if clay.UI()({
+		layout = {
+			sizing = {
+				width = clay.SizingGrow(),
+				height = clay.SizingFit(),
+			},
+			padding = { 10,10,10,10 },
+	    	layoutDirection = .LeftToRight,
+		},
+	}) {
+		if clay.UI()({
+			layout = {
+				sizing = {
+					width = clay.SizingGrow(),
+					height = clay.SizingFit(),
+				},
+				padding = { 10,10,10,10 },
+		    	layoutDirection = .TopToBottom,
+			},
+		}) {
+			clay.Text("p1",clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}))
+			clay.Text("p2",clay.TextConfig({fontSize=20,letterSpacing=2,fontId=0,textColor={255,255,255,255}}))
+		}
+		for i:= rollback_mannager.current_frame-MAX_DISPLAYED_ROLLBACK_INPUTS;i<rollback_mannager.current_frame;i+=1 {
+			// log.debug(i)
+			if i < 0 {
+				break
+			}
+			if clay.UI()({
+				layout = {
+					sizing = {
+						width = clay.SizingGrow(),
+						height = clay.SizingFit(),
+					},
+					padding = { 10,10,10,10 },
+			    	layoutDirection = .TopToBottom,
+				},
+			}) {
+				input_ui(rollback_mannager.input_buffers[i][0].input.input)
+				input_ui(rollback_mannager.input_buffers[i][1].input.input)
+			}
+		}
+	}
 }
 
 network_input_hisory :: proc(buffer:utils.Buffer(gk.INPUT_BUFFER_LENGTH,gk.InputWithFrame)) {

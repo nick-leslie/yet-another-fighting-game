@@ -205,7 +205,11 @@ run_game_kernel :: proc(inputs:[2]gk.Input,last_state:rollback.RollbackState($CU
    	gk.world_tic(&g.world,inputs[0],inputs[1],frame)
    	gk.world_physics_tic(&g.world)
 
-    serlized_world := gk.serlize_world(g.world)
+    return save_word(g.world,frame)
+}
+
+save_word :: proc(world:gk.World($CU),frame:int) -> rollback.RollbackState(CU) {
+ serlized_world := gk.serlize_world(world)
     bytes := slice.bytes_from_ptr(&serlized_world, size_of(serlized_world))
     h64 := xxhash.XXH3_64(bytes)
     return rollback.RollbackState(char.Charecter) {
@@ -218,14 +222,16 @@ run_game_kernel :: proc(inputs:[2]gk.Input,last_state:rollback.RollbackState($CU
 run_game_sim :: proc(frame:int) {
     last_state := rollback.get_last_state(g.rollback_mannager)
     rollback_frame := rollback.drain_remote_input_queue_and_correct_buffer(&g.rollback_mannager)
-    if rollback_frame != -1 {
-        last_state = rollback.resimulate(&g.rollback_mannager,rollback_frame,frame)
+    if rollback_frame != nil {
+        last_state = rollback.resimulate(&g.rollback_mannager,rollback_frame.?,frame)
     }
-    p1_input := poll_charecter_input(g.p1_input_mannager.controls,last_state.world_state.p1.p1_side) if g.p1_input_mannager.remote else rollback.get_remote_input_or_predict(g.rollback_mannager,frame)
-    p2_input := poll_charecter_input(g.p1_input_mannager.controls,last_state.world_state.p2.p1_side) if g.p2_input_mannager.remote else rollback.get_remote_input_or_predict(g.rollback_mannager,frame)
+    p1_input := poll_charecter_input(g.p1_input_mannager.controls,last_state.world_state.p1.p1_side) if g.p1_input_mannager.remote == false else rollback.get_remote_input_or_predict(g.rollback_mannager,frame)
+    p2_input := poll_charecter_input(g.p1_input_mannager.controls,last_state.world_state.p2.p1_side) if g.p2_input_mannager.remote == false else rollback.get_remote_input_or_predict(g.rollback_mannager,frame)
     // this is dumb
+    log.debug(p1_input,p2_input)
     state := run_game_kernel({p1_input,p2_input},last_state,frame)
     rollback.save_new_state(&g.rollback_mannager,state)
+    log.debug(g.rollback_mannager.current_frame,frame)
 }
 
 // run_game_sim :: proc(world:^gk.World($C),frame:int) {
@@ -292,9 +298,9 @@ game_update :: proc() {
         }
         if g.game_run == true && in_remap == false{
             // the remote player should be the only one that decides when roll back
-            if g.start_time != nil && time.diff(time.now(),g.start_time.?) < 0 {
+            // if g.start_time != nil && time.diff(time.now(),g.start_time.?) < 0 {
        	        run_game_sim(g.frame)
-            }
+            // }
         }
     	draw_game()
     case MainMenu:
@@ -401,7 +407,6 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 	animations := rl.LoadModelAnimations("assets/tmp/UAL1_Standard.glb",&animation_count)
 	// does this work
 	g = new(Game_Memory)
-	arena_alocator := vmem.arena_allocator(&g.arena)
 	g^ = Game_Memory {
         screen = InRound{},
 		app_run = true,
@@ -430,11 +435,17 @@ game_init :: proc(opts:launchOpts.WindowOptions) {
 		cam = game_camera(),
 		fonts = fonts,
 		game_run = false,
-		rollback_mannager =  rollback.make_rollback_mannager(char.Charecter,0,1),
+		rollback_mannager= {
+			local_index=0, // p1
+			remote_index=1, // p2
+		},
 	}
-
+	arena_alocator := vmem.arena_allocator(&g.arena)
 	render.set_fonts(&g.fonts)
-
+	rollback.init_rollback_mannager(&g.rollback_mannager,arena_alocator)
+	log.info("bruh")
+	rollback.save_new_state(&g.rollback_mannager,save_word(g.world,0))
+	rollback.save_new_state(&g.rollback_mannager,save_word(g.world,1))
 	// network_mannager,err := make_network_mannager(bind_port,"127.0.0.1",target_port,arena_alocator)
 	// TODO this is slop fix this
 	if g.p1_input_mannager.remote == true {
